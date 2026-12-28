@@ -3,7 +3,6 @@ import ipaddress, sys
 
 def describe(cidr: str) -> dict:
     net = ipaddress.ip_network(cidr, strict=False)
-    hosts = list(net.hosts())
     return {
         "network": str(net.network_address),
         "broadcast": str(net.broadcast_address),
@@ -11,8 +10,8 @@ def describe(cidr: str) -> dict:
         "prefix": f"/{net.prefixlen}",
         "total_addresses": net.num_addresses,
         "usable_hosts": max(net.num_addresses - 2, 0),
-        "first_host": str(hosts[0]) if hosts else "-",
-        "last_host": str(hosts[-1]) if hosts else "-",
+        "first_host": str(net.network_address + 1) if net.num_addresses > 2 else "-",
+        "last_host": str(net.broadcast_address - 1) if net.num_addresses > 2 else "-",
         "private": net.is_private,
     }
 
