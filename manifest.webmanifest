@@ -2,7 +2,7 @@
   "name": "מחשבון Subnet",
   "short_name": "Subnet",
   "start_url": "index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "dir": "rtl",
   "lang": "he",
