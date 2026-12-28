@@ -27,7 +27,7 @@
         --line-soft: #14273f;
         --text: #e8f2fb;
         --muted: #8fb0cc;
-        --faint: #5d7d9c;
+        --faint: #6d8fb0;
         --cyan: #22d3ee;
         --teal: #2dd4bf;
         --blue: #38bdf8;
@@ -109,6 +109,7 @@
         border-color: var(--cyan);
         box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.22);
       }
+      .ip-input.long { font-size: 1.05rem; }
       .ip-input.invalid {
         border-color: var(--danger);
         box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.18);
@@ -276,6 +277,7 @@
         direction: ltr;
       }
       .hero-value .pfx { color: var(--cyan); }
+      .hero-value.long { font-size: clamp(1.25rem, 6.6vw, 2.3rem); }
       .hero-sub {
         margin-top: 6px;
         text-align: center;
@@ -360,13 +362,13 @@
         direction: ltr;
         display: flex;
         flex-wrap: wrap;
-        gap: 6px 14px;
+        gap: 6px 10px;
         justify-content: center;
         font-family: "IBM Plex Mono", monospace;
       }
       .octet { display: flex; gap: 3px; }
       .bit {
-        width: clamp(15px, 4.4vw, 22px);
+        width: clamp(13px, 3.9vw, 22px);
         height: 34px;
         display: grid;
         place-items: center;
@@ -553,7 +555,7 @@
       }
       .subnet-table tbody tr:nth-child(even) { background: rgba(56, 189, 248, 0.03); }
       .subnet-table .mono { font-size: 0.93rem; }
-      .subnet-table .row-title { font-weight: 700; }
+      .subnet-table .row-title { font-weight: 700; overflow-wrap: anywhere; }
       .subnet-table.equal .row-title { color: var(--faint); font-family: "IBM Plex Mono", monospace; }
       .cell-note { color: var(--faint); font-size: 0.8rem; font-weight: 400; margin-top: 2px; }
       .cell-note-inline { color: var(--faint); font-size: 0.82rem; }
@@ -842,7 +844,7 @@
 
       <footer class="credit" dir="ltr">Created by <strong>Liviu Holivia</strong></footer>
     </main>
-    <div class="toast" id="toast" role="status">הועתק</div>
+    <div class="toast" id="toast" role="status"></div>
 
     <script>
       (function () {
@@ -861,7 +863,7 @@
         var prefixRange = document.getElementById("prefixRange");
         var prefixValue = document.getElementById("prefixValue");
         var toast = document.getElementById("toast");
-        var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
+        var chips = Array.prototype.slice.call(document.querySelectorAll("#chips .chip"));
 
         var lastResult = null;
         var toastTimer = null;
@@ -952,18 +954,64 @@
           return { octets: ip.octets, prefix: pfx.prefix };
         }
 
-        function classify(octets) {
-          var a = octets[0], b = octets[1];
-          if (a === 10) return { kind: "private", label: "רשת פרטית", detail: "טווח פרטי 10.0.0.0/8 (RFC 1918)" };
-          if (a === 172 && b >= 16 && b <= 31) return { kind: "private", label: "רשת פרטית", detail: "טווח פרטי 172.16.0.0/12 (RFC 1918)" };
-          if (a === 192 && b === 168) return { kind: "private", label: "רשת פרטית", detail: "טווח פרטי 192.168.0.0/16 (RFC 1918)" };
-          if (a === 127) return { kind: "special", label: "Loopback", detail: "כתובת Loopback (127.0.0.0/8) — המחשב עצמו" };
-          if (a === 169 && b === 254) return { kind: "special", label: "Link-Local", detail: "כתובת Link-Local (169.254.0.0/16) — מוקצית אוטומטית כשאין DHCP" };
-          if (a === 100 && b >= 64 && b <= 127) return { kind: "special", label: "CGNAT", detail: "טווח משותף CGNAT (100.64.0.0/10) — בשימוש ספקי אינטרנט" };
-          if (a >= 224 && a <= 239) return { kind: "special", label: "Multicast", detail: "כתובת Multicast (224.0.0.0/4) — שידור לקבוצה" };
-          if (a >= 240) return { kind: "special", label: "שמור", detail: "טווח שמור (240.0.0.0/4) — לא בשימוש רגיל" };
-          if (a === 0) return { kind: "special", label: "מיוחד", detail: "טווח 0.0.0.0/8 — \"הרשת הזו\", לא כתובת רגילה" };
-          return { kind: "public", label: "רשת ציבורית", detail: "כתובת ציבורית — ניתנת לניתוב באינטרנט" };
+        // Special-purpose blocks (RFC 1918, RFC 6890 and friends).
+        var SPECIAL_BLOCKS = [
+          { ip: "10.0.0.0", prefix: 8, kind: "private", label: "רשת פרטית", detail: "טווח פרטי 10.0.0.0/8 (RFC 1918)" },
+          { ip: "172.16.0.0", prefix: 12, kind: "private", label: "רשת פרטית", detail: "טווח פרטי 172.16.0.0/12 (RFC 1918)" },
+          { ip: "192.168.0.0", prefix: 16, kind: "private", label: "רשת פרטית", detail: "טווח פרטי 192.168.0.0/16 (RFC 1918)" },
+          { ip: "127.0.0.0", prefix: 8, kind: "special", label: "Loopback", detail: "כתובת Loopback (127.0.0.0/8) — המחשב עצמו" },
+          { ip: "169.254.0.0", prefix: 16, kind: "special", label: "Link-Local", detail: "כתובת Link-Local (169.254.0.0/16) — מוקצית אוטומטית כשאין DHCP" },
+          { ip: "100.64.0.0", prefix: 10, kind: "special", label: "CGNAT", detail: "טווח משותף CGNAT (100.64.0.0/10) — בשימוש ספקי אינטרנט" },
+          { ip: "192.0.2.0", prefix: 24, kind: "special", label: "תיעוד", detail: "טווח תיעוד TEST-NET-1 (192.0.2.0/24) — לדוגמאות בלבד, לא לניתוב" },
+          { ip: "198.51.100.0", prefix: 24, kind: "special", label: "תיעוד", detail: "טווח תיעוד TEST-NET-2 (198.51.100.0/24) — לדוגמאות בלבד, לא לניתוב" },
+          { ip: "203.0.113.0", prefix: 24, kind: "special", label: "תיעוד", detail: "טווח תיעוד TEST-NET-3 (203.0.113.0/24) — לדוגמאות בלבד, לא לניתוב" },
+          { ip: "198.18.0.0", prefix: 15, kind: "special", label: "Benchmarking", detail: "טווח בדיקות ביצועים (198.18.0.0/15) — לא לניתוב באינטרנט" },
+          { ip: "192.88.99.0", prefix: 24, kind: "special", label: "מיוחד", detail: "טווח 192.88.99.0/24 — ממסר 6to4 שהוצא משימוש" },
+          { ip: "224.0.0.0", prefix: 4, kind: "special", label: "Multicast", detail: "כתובת Multicast (224.0.0.0/4) — שידור לקבוצה" },
+          { ip: "240.0.0.0", prefix: 4, kind: "special", label: "שמור", detail: "טווח שמור (240.0.0.0/4) — לא בשימוש רגיל" },
+          { ip: "255.255.255.255", prefix: 32, kind: "special", label: "Broadcast", detail: "כתובת Limited Broadcast — שידור לכל המכשירים ברשת המקומית" },
+          { ip: "0.0.0.0", prefix: 8, kind: "special", label: "מיוחד", detail: "טווח 0.0.0.0/8 — \"הרשת הזו\", לא כתובת רגילה" }
+        ];
+        SPECIAL_BLOCKS.forEach(function (b) {
+          var o = b.ip.split(".");
+          b.start = ((o[0] << 24) | (o[1] << 16) | (o[2] << 8) | (o[3] & 255)) >>> 0;
+          b.end = b.start + Math.pow(2, 32 - b.prefix) - 1;
+        });
+
+        function blockResult(b) {
+          return { kind: b.kind, label: b.label, detail: b.detail, answer: b.kind === "private" ? "כן" : "לא" };
+        }
+
+        // Classify the whole network range, not just the typed address:
+        // 192.168.1.10/8 is not a private network, it spans public space too.
+        function classifyRange(networkInt, broadcastInt, ipInt) {
+          var containing = null;
+          var overlaps = false;
+          var overlapsPrivate = false;
+          SPECIAL_BLOCKS.forEach(function (b) {
+            if (b.start <= networkInt && broadcastInt <= b.end) {
+              if (!containing || b.prefix > containing.prefix) containing = b;
+            }
+            if (b.start <= broadcastInt && networkInt <= b.end) {
+              overlaps = true;
+              if (b.kind === "private") overlapsPrivate = true;
+            }
+          });
+          if (containing) return blockResult(containing);
+          if (!overlaps) {
+            return { kind: "public", label: "רשת ציבורית", detail: "כתובת ציבורית — ניתנת לניתוב באינטרנט", answer: "לא" };
+          }
+          var ipBlock = null;
+          SPECIAL_BLOCKS.forEach(function (b) {
+            if (b.start <= ipInt && ipInt <= b.end && (!ipBlock || b.prefix > ipBlock.prefix)) ipBlock = b;
+          });
+          return {
+            kind: "special",
+            label: "טווח מעורב",
+            detail: "הרשת כוללת כתובות מטווחים שונים (פרטי, ציבורי או מיוחד). הכתובת שהוזנה: " +
+              (ipBlock ? ipBlock.label : "רשת ציבורית") + ".",
+            answer: overlapsPrivate ? "חלקית" : "לא"
+          };
         }
 
         function calculate(parsed) {
@@ -994,7 +1042,7 @@
             usable: usable,
             first: intToIp(first >>> 0),
             last: intToIp(last >>> 0),
-            type: classify(o)
+            type: classifyRange(network, broadcast, ipInt)
           };
         }
 
@@ -1016,16 +1064,17 @@
         function render(r) {
           lastResult = r;
           networkValue.innerHTML = r.network + '<span class="pfx">/' + r.prefix + "</span>";
+          networkValue.classList.toggle("long", (r.network + "/" + r.prefix).length > 15);
           typeBadge.className = "badge " + r.type.kind;
           typeBadgeText.textContent = r.type.label;
 
           var hostWord = r.usable === 1 ? "מארח שמיש אחד" : "<strong>" + fmt(r.usable) + "</strong> מארחים שמישים";
           heroSub.innerHTML =
-            hostWord + " מתוך " + fmt(r.total) + " כתובות" +
+            hostWord + (r.total === 1 ? " מתוך כתובת אחת" : " מתוך " + fmt(r.total) + " כתובות") +
             (r.prefix === 31 ? " · קישור נקודה־לנקודה (RFC 3021)" : "") +
             (r.prefix === 32 ? " · כתובת בודדת (Host Route)" : "");
 
-          var privateYesNo = r.type.kind === "private" ? "כן" : "לא";
+          var privateYesNo = r.type.answer;
           grid.innerHTML =
             cellHtml("כתובת Broadcast", r.broadcast, { copy: r.broadcast }) +
             cellHtml("מסכת רשת (Netmask)", r.netmask, { copy: r.netmask }) +
@@ -1050,8 +1099,12 @@
           }
           bitsEl.innerHTML = bits;
           binaryNote.textContent =
-            "ה־" + r.prefix + " ביטים הראשונים הם חלק הרשת וקובעים את כתובת הרשת; " +
-            "ה־" + (32 - r.prefix) + " הנותרים הם חלק המארח בתוך הרשת.";
+            r.prefix === 0
+              ? "אין ביטי רשת — כל 32 הביטים הם חלק המארח, והרשת כוללת את כל כתובות IPv4."
+              : r.prefix === 32
+                ? "כל 32 הביטים הם חלק הרשת — זו כתובת בודדת, בלי חלק מארח."
+                : "ה־" + r.prefix + " ביטים הראשונים הם חלק הרשת וקובעים את כתובת הרשת; " +
+                  "ה־" + (32 - r.prefix) + " הנותרים הם חלק המארח בתוך הרשת.";
 
           prefixRange.value = String(r.prefix);
           prefixValue.textContent = "/" + r.prefix;
@@ -1076,11 +1129,14 @@
         function updateChips() {
           var current = input.value.trim();
           chips.forEach(function (chip) {
-            chip.classList.toggle("active", chip.getAttribute("data-example") === current);
+            var active = chip.getAttribute("data-example") === current;
+            chip.classList.toggle("active", active);
+            chip.setAttribute("aria-pressed", active ? "true" : "false");
           });
         }
 
         function run() {
+          input.classList.toggle("long", input.value.trim().length > 18);
           var parsed = parseInput(input.value);
           if (parsed.error) {
             showError(parsed.error);
@@ -1112,23 +1168,26 @@
           toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1600);
         }
 
-        function copyText(text, btn) {
-          function done() {
+        function copyText(text, btn, onDone) {
+          if (btn && btn.getAttribute("data-copying")) return;
+          function done(ok) {
+            if (onDone) onDone(ok);
+            if (!ok) {
+              showToast("ההעתקה נכשלה — העתק ידנית");
+              return;
+            }
             showToast(text.length > 40 || text.indexOf("\n") !== -1 ? "הועתק ✓" : "הועתק: " + text);
             if (btn) {
               var original = btn.innerHTML;
+              btn.setAttribute("data-copying", "1");
               btn.innerHTML = CHECK_SVG;
               btn.classList.add("done");
               setTimeout(function () {
                 btn.innerHTML = original;
                 btn.classList.remove("done");
+                btn.removeAttribute("data-copying");
               }, 1400);
             }
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-          } else {
-            fallback();
           }
           function fallback() {
             var ta = document.createElement("textarea");
@@ -1137,9 +1196,15 @@
             ta.style.opacity = "0";
             document.body.appendChild(ta);
             ta.select();
-            try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
             document.body.removeChild(ta);
-            done();
+            done(ok);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+          } else {
+            fallback();
           }
         }
 
@@ -1180,7 +1245,7 @@
 
         grid.addEventListener("click", function (e) {
           var btn = e.target.closest ? e.target.closest(".copy-btn") : null;
-          if (btn) copyText(btn.getAttribute("data-copy"), btn);
+          if (btn && !input.classList.contains("invalid")) copyText(btn.getAttribute("data-copy"), btn);
         });
 
         document.getElementById("copyAllBtn").addEventListener("click", function () {
@@ -1196,16 +1261,24 @@
             "מארחים שמישים: " + fmt(r.usable),
             "מארח ראשון: " + r.first,
             "מארח אחרון: " + r.last,
-            "רשת פרטית: " + (r.type.kind === "private" ? "כן" : "לא") + " (" + r.type.label + ")"
+            "רשת פרטית: " + r.type.answer + " (" + r.type.label + ")"
           ];
-          copyText(lines.join("\n"), null);
           var btn = this;
-          btn.textContent = "הועתק ✓";
-          btn.classList.add("done");
-          setTimeout(function () {
-            btn.textContent = "העתק את כל התוצאות";
-            btn.classList.remove("done");
-          }, 1600);
+          if (btn.getAttribute("data-copying")) return;
+          btn.setAttribute("data-copying", "1");
+          copyText(lines.join("\n"), null, function (ok) {
+            if (!ok) {
+              btn.removeAttribute("data-copying");
+              return;
+            }
+            btn.textContent = "הועתק ✓";
+            btn.classList.add("done");
+            setTimeout(function () {
+              btn.textContent = "העתק את כל התוצאות";
+              btn.classList.remove("done");
+              btn.removeAttribute("data-copying");
+            }, 1600);
+          });
         });
 
         /* ---------- subnet splitting (equal + VLSM) ---------- */
@@ -1241,6 +1314,23 @@
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;");
+        }
+
+        // Whole-number parse for count/hosts fields; NaN for empty, fractional or infinite.
+        function parseCount(text) {
+          if (text == null || String(text).trim() === "") return NaN;
+          var n = Number(text);
+          return isFinite(n) && Math.floor(n) === n ? n : NaN;
+        }
+
+        // Smallest block that fits the hosts, matching the calculator's own
+        // /31 (RFC 3021, 2 usable) and /32 (1 usable) semantics.
+        function vlsmBlockSize(hosts) {
+          if (hosts === 1) return 1;
+          if (hosts === 2) return 2;
+          var size = 4;
+          while (size < hosts + 2) size *= 2;
+          return size;
         }
 
         function subnetInfo(networkInt, prefix) {
@@ -1306,12 +1396,13 @@
         /* ----- equal split ----- */
         function renderEqual() {
           if (!splitBase) return;
-          var requested = parseInt(equalCountInput.value, 10);
+          var requested = parseCount(equalCountInput.value);
           var maxSubnets = Math.pow(2, 32 - splitBase.prefix);
           Array.prototype.forEach.call(equalChipsEl.children, function (chip) {
             var v = parseInt(chip.getAttribute("data-count"), 10);
             chip.disabled = v > maxSubnets;
             chip.classList.toggle("active", v === requested);
+            chip.setAttribute("aria-pressed", v === requested ? "true" : "false");
           });
 
           if (splitBase.prefix === 32) {
@@ -1320,7 +1411,7 @@
             return;
           }
           if (isNaN(requested) || requested < 2) {
-            splitError(equalSummary, "הזן מספר תתי־רשתות (2 ומעלה).");
+            splitError(equalSummary, "הזן מספר שלם של תתי־רשתות (2 ומעלה).");
             equalResults.innerHTML = "";
             return;
           }
@@ -1431,13 +1522,12 @@
           var items = [];
           var invalid = false;
           vlsmData.forEach(function (row, i) {
-            var hosts = parseInt(row.hosts, 10);
+            var hosts = parseCount(row.hosts);
             if (isNaN(hosts) || hosts < 1) {
               invalid = true;
               return;
             }
-            var size = 4;
-            while (size < hosts + 2) size *= 2;
+            var size = vlsmBlockSize(hosts);
             items.push({
               name: row.name.trim() || "תת־רשת " + (i + 1),
               hosts: hosts,
@@ -1447,7 +1537,7 @@
             });
           });
           if (invalid) {
-            splitError(vlsmSummary, "מלא מספר מארחים תקין (1 ומעלה) בכל שורה, או מחק שורות ריקות.");
+            splitError(vlsmSummary, "מלא מספר שלם של מארחים (1 ומעלה) בכל שורה, או מחק שורות ריקות.");
             vlsmResults.innerHTML = "";
             usageWrap.innerHTML = "";
             return;
@@ -1482,13 +1572,18 @@
           });
 
           vlsmSummary.className = "split-summary";
+          var hasPointToPoint = items.some(function (it) { return it.prefix === 31; });
+          var hasSingle = items.some(function (it) { return it.prefix === 32; });
           vlsmSummary.innerHTML =
             "הוקצו <strong>" + fmt(items.length) + "</strong> תתי־רשתות מתוך <span class=\"mono ltr\">" +
-            splitBase.network + "/" + splitBase.prefix + "</span>, מהגדולה לקטנה כדי לחסוך כתובות.";
-          var pct = Math.round((needed / splitBase.total) * 100);
+            splitBase.network + "/" + splitBase.prefix + "</span>, מהגדולה לקטנה כדי לחסוך כתובות." +
+            (hasPointToPoint ? "<br>תת־רשת של 2 מארחים קיבלה <span class=\"mono ltr\">/31</span> — שתי הכתובות שמישות (קישור נקודה־לנקודה, RFC 3021)." : "") +
+            (hasSingle ? "<br>תת־רשת של מארח אחד קיבלה <span class=\"mono ltr\">/32</span> — כתובת בודדת." : "");
+          var rawPct = (needed / splitBase.total) * 100;
+          var pctText = rawPct > 0 && rawPct < 1 ? "פחות מ־1" : rawPct > 99 && rawPct < 100 ? "יותר מ־99" : String(Math.round(rawPct));
           usageWrap.innerHTML =
-            '<div class="usage-track"><div class="usage-fill" style="width:' + pct + '%"></div></div>' +
-            '<div class="usage-text">נוצלו ' + fmt(needed) + " מתוך " + fmt(splitBase.total) + " כתובות (" + pct +
+            '<div class="usage-track"><div class="usage-fill" style="width:' + Math.max(rawPct, 1) + '%"></div></div>' +
+            '<div class="usage-text">נוצלו ' + fmt(needed) + " מתוך " + fmt(splitBase.total) + " כתובות (" + pctText +
             "%) · נותרו " + fmt(splitBase.total - needed) + " כתובות פנויות</div>";
           vlsmResults.innerHTML =
             subnetTableHtml(rows, "vlsm") +
@@ -1573,9 +1668,13 @@
         vlsmRowsEl.addEventListener("click", function (e) {
           var btn = e.target.closest ? e.target.closest("[data-remove]") : null;
           if (!btn) return;
-          vlsmData.splice(parseInt(btn.getAttribute("data-remove"), 10), 1);
+          var idx = parseInt(btn.getAttribute("data-remove"), 10);
+          vlsmData.splice(idx, 1);
           renderVlsmEditor();
           renderVlsm();
+          var removeBtns = vlsmRowsEl.querySelectorAll("[data-remove]");
+          if (removeBtns.length) removeBtns[Math.min(idx, removeBtns.length - 1)].focus();
+          else document.getElementById("addVlsmBtn").focus();
         });
         document.getElementById("addVlsmBtn").addEventListener("click", function () {
           vlsmData.push({ name: "", hosts: "" });
