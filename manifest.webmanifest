@@ -1,8 +1,8 @@
 {
   "name": "מחשבון Subnet",
   "short_name": "Subnet",
-  "start_url": ".",
-  "scope": ".",
+  "start_url": "index.html",
+  "scope": "./",
   "display": "standalone",
   "dir": "rtl",
   "lang": "he",
@@ -20,5 +20,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "./index.html"
 }
