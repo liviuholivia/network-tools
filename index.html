@@ -4,7 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#050b14" />
+    <meta name="description" content="מחשבון IPv4 Subnet: כתובת רשת, Broadcast, מסכה, מארחים שמישים ותצוגה בינארית" />
+    <!-- PWA: installable on Android & iPhone, works offline -->
+    <link rel="manifest" href="data:application/octet-stream;base64,eyJiYWNrZ3JvdW5kX2NvbG9yIjoiIzA1MGIxNCIsImRlc2NyaXB0aW9uIjoi157Xl9ep15HXldefIElQdjQgU3VibmV0OiDXm9eq15XXkdeqINeo16nXqiwgQnJvYWRjYXN0LCDXnteh15vXlCwg157XkNeo15fXmdedINep157Xmdep15nXnSDXldeq16bXldeS15Qg15HXmdeg15DXqNeZ16oiLCJkaXIiOiJydGwiLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImljb25zIjpbeyJwdXJwb3NlIjoiYW55Iiwic2l6ZXMiOiIxOTJ4MTkyIiwic3JjIjoiaWNvbi0xOTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsicHVycG9zZSI6ImFueSIsInNpemVzIjoiNTEyeDUxMiIsInNyYyI6Imljb24tNTEyLnBuZyIsInR5cGUiOiJpbWFnZS9wbmcifSx7InB1cnBvc2UiOiJtYXNrYWJsZSIsInNpemVzIjoiNTEyeDUxMiIsInNyYyI6Imljb24tNTEyLnBuZyIsInR5cGUiOiJpbWFnZS9wbmcifV0sImxhbmciOiJoZSIsIm5hbWUiOiLXnteX16nXkdeV158gU3VibmV0Iiwib3JpZW50YXRpb24iOiJwb3J0cmFpdCIsInNjb3BlIjoiLi4vIiwic2hvcnRfbmFtZSI6IlN1Ym5ldCIsInN0YXJ0X3VybCI6Ii4uL2luZGV4Lmh0bWwiLCJ0aGVtZV9jb2xvciI6IiMwNTBiMTQifQ==" />
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Subnet" />
     <title>מחשבון Subnet</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -434,7 +443,7 @@
         * { transition: none !important; }
       }
     </style>
-  </head>
+  <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"></head>
   <body>
     <main>
       <div class="layout">
@@ -882,6 +891,15 @@
 
         run();
       })();
+    </script>
+    <script>
+      // Offline support (PWA). Fails silently where service workers
+      // are unavailable (e.g. inside an embedded preview).
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
     </script>
   </body>
 </html>
